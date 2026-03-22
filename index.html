@@ -1,0 +1,136 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2487.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="it"&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1">&lt;meta charset="UTF-8"&gt;</p>
+<p class="p1">&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</p>
+<p class="p1">&lt;title&gt;Timbrature&lt;/title&gt;</p>
+<p class="p1">&lt;script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1">&lt;style&gt;</p>
+<p class="p1">body{font-family:sans-serif;max-width:500px;margin:auto;padding:10px}</p>
+<p class="p1">.card{border:1px solid #ccc;border-radius:10px;padding:10px;margin-top:10px}</p>
+<p class="p1">.weekend{background:#ffe5e5}</p>
+<p class="p1">button{margin:5px 0;padding:8px;width:100%}</p>
+<p class="p1">input{margin:3px 0;width:100%;padding:5px}</p>
+<p class="p1">&lt;/style&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body&gt;</p>
+<p class="p1">&lt;h2&gt;Timbrature&lt;/h2&gt;</p>
+<p class="p1">&lt;button onclick="addDay()"&gt;+ Giorno&lt;/button&gt;</p>
+<p class="p1">&lt;button onclick="exportExcel()"&gt;Scarica Excel&lt;/button&gt;</p>
+<p class="p1">&lt;button onclick="backup()"&gt;Backup JSON&lt;/button&gt;</p>
+<p class="p1">&lt;input type="file" onchange="restore(event)"&gt;</p>
+<p class="p1">&lt;div id="app"&gt;&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1">&lt;script&gt;</p>
+<p class="p1">let data = JSON.parse(localStorage.getItem('timbrature')||'[]');</p>
+<p class="p2"><br></p>
+<p class="p1">function save(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>localStorage.setItem('timbrature',JSON.stringify(data));</p>
+<p class="p1"><span class="Apple-converted-space">  </span>render();</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function addDay(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>data.push({date:'',client:'',start:'',end:'',pauseStart:'',pauseEnd:'',km:0,before7:false,after20:false,sleep:false});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>save();</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function calcHours(d){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(!d.start||!d.end) return 0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let h=(new Date('1970-01-01T'+d.end)-new Date('1970-01-01T'+d.start))/3600000;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(d.pauseStart&amp;&amp;d.pauseEnd){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>h-=(new Date('1970-01-01T'+d.pauseEnd)-new Date('1970-01-01T'+d.pauseStart))/3600000;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return Math.max(0,h);</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function calcTrasferta(d){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let t=0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(d.km&gt;0&amp;&amp;d.km&lt;=200)t+=5.16;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(d.km&gt;200)t+=10.33;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(d.before7)t+=4.65;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(d.after20)t+=4.65;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(d.sleep)t+=15.49;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return t;</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function render(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const app=document.getElementById('app');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>app.innerHTML='';</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>data.forEach((d,i)=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const day=new Date(d.date).getDay();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const isWeekend=(day===0||day===6);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const div=document.createElement('div');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>div.className='card '+(isWeekend?'weekend':'');</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>div.innerHTML=`</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input type="date" value="${d.date}" onchange="update(${i},'date',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input placeholder="Cliente" value="${d.client}" onchange="update(${i},'client',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input type="time" value="${d.start}" onchange="update(${i},'start',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input type="time" value="${d.end}" onchange="update(${i},'end',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input type="time" value="${d.pauseStart}" onchange="update(${i},'pauseStart',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input type="time" value="${d.pauseEnd}" onchange="update(${i},'pauseEnd',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;input type="number" value="${d.km}" placeholder="Km" onchange="update(${i},'km',this.value)"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;button onclick="toggle(${i},'before7')"&gt;Prima 07&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;button onclick="toggle(${i},'after20')"&gt;Dopo 20&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;button onclick="toggle(${i},'sleep')"&gt;Pernottamento&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;Ore: ${calcHours(d).toFixed(2)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;Trasferta: € ${calcTrasferta(d).toFixed(2)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>`;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>app.appendChild(div);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function update(i,f,v){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>data[i][f]=(f==='km')?Number(v):v;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>save();</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function toggle(i,f){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>data[i][f]=!data[i][f];</p>
+<p class="p1"><span class="Apple-converted-space">  </span>save();</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function exportExcel(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const ws=XLSX.utils.json_to_sheet(data);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const wb=XLSX.utils.book_new();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>XLSX.utils.book_append_sheet(wb,ws,'Report');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>XLSX.writeFile(wb,'timbrature.xlsx');</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function backup(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const blob=new Blob([JSON.stringify(data)],{type:'application/json'});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const a=document.createElement('a');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>a.href=URL.createObjectURL(blob);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>a.download='backup.json';</p>
+<p class="p1"><span class="Apple-converted-space">  </span>a.click();</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function restore(e){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const file=e.target.files[0];</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const reader=new FileReader();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>reader.onload=()=&gt;{data=JSON.parse(reader.result);save();};</p>
+<p class="p1"><span class="Apple-converted-space">  </span>reader.readAsText(file);</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">render();</p>
+<p class="p1">&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
